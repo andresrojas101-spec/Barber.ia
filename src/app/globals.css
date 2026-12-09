@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+ * Identidad visual de Barber.ia — estilo claro y limpio.
+ * Inspirado en el poste de barbero: azul profundo como color principal,
+ * rojo como acento puntual. Cambia aquí y se actualiza toda la app.
+ */
+@theme {
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-500: #2f5bea;
+  --color-brand-600: #1f45d1;
+  --color-brand-700: #1a37a8;
+  --color-brand-900: #142463;
+
+  --color-accent-500: #e23d3d;
+  --color-accent-600: #c92a2a;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/* Componentes base reutilizables (Tailwind v4: @utility en vez de @layer components) */
+@utility card {
+  @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+}
+
+@utility btn-secondary {
+  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+}
+
+@utility input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none;
+}
+
+@utility label {
+  @apply mb-1 block text-sm font-medium text-slate-700;
+}
