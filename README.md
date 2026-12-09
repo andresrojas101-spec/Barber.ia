@@ -70,6 +70,21 @@ npm run dev                  # http://localhost:3000
 
 4. Inicia sesión en la app y crea la primera barbería en **Empresas**.
 
+### Despliegue (Vercel)
+
+El proyecto `barber-ia` en Vercel está conectado a este repositorio:
+
+| Rama                | Se publica como       | Dirección                                         |
+| ------------------- | --------------------- | ------------------------------------------------- |
+| `main`              | Producción (clientes) | https://barber-ia-mu.vercel.app                   |
+| `dev` y demás ramas | Preview (pruebas)     | una URL por rama, visible en Vercel → Deployments |
+
+Variables de entorno configuradas en Vercel (Settings → Environment Variables):
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (llave _publishable_) y
+`SUPABASE_SERVICE_ROLE_KEY` (llave _secret_, marcada como sensible).
+Hoy producción y preview usan el mismo proyecto de Supabase (`Barberia-dev`); antes de tener
+clientes reales se creará un proyecto de Supabase aparte para producción.
+
 ### Scripts
 
 | Comando             | Qué hace                                                                                   |
