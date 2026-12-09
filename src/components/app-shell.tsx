@@ -68,6 +68,7 @@ export function AppShell({
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+        <div className="h-2 shrink-0 barber-stripe" aria-hidden />
         <div className="border-b border-slate-200 px-6 py-5">
           <Logo />
           {ctx ? (
@@ -78,7 +79,7 @@ export function AppShell({
             </p>
           )}
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto py-3 pr-3">
           {nav.map(({ href, label, icon: Icon }) => (
             <NavLink key={href} href={href}>
               <Icon className="size-4" aria-hidden />
@@ -109,8 +110,9 @@ export function AppShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Barra superior en móvil: los barberos usarán sobre todo el celular */}
-        <header className="border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-          <div className="flex items-center justify-between">
+        <header className="border-b border-slate-200 bg-white md:hidden">
+          <div className="h-1.5 barber-stripe" aria-hidden />
+          <div className="flex items-center justify-between px-4 pt-3 pb-1">
             <Logo className="text-lg" />
             <Link href="/cuenta" className="mr-4 ml-auto text-sm text-slate-600">
               Mi cuenta
@@ -121,10 +123,14 @@ export function AppShell({
               </button>
             </form>
           </div>
-          {ctx && <BusinessSwitcher key={ctx.business.id} options={ctx.options} activeId={ctx.business.id} />}
+          {ctx && (
+            <div className="px-4 pb-3">
+              <BusinessSwitcher key={ctx.business.id} options={ctx.options} activeId={ctx.business.id} />
+            </div>
+          )}
         </header>
         <main className="flex-1 p-4 pb-24 md:p-8">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 flex justify-around overflow-x-auto border-t border-slate-200 bg-white py-2 md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-20 no-scrollbar flex justify-around overflow-x-auto border-t border-slate-200 bg-white/95 py-2 backdrop-blur md:hidden">
           {nav.map(({ href, short, icon: Icon }) => (
             <NavLink key={href} href={href} mobile>
               <Icon className="size-5" aria-hidden />
@@ -147,9 +153,9 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex animate-rise flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-title text-2xl text-ink md:text-4xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
       </div>
       {action}

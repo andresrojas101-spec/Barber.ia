@@ -57,11 +57,14 @@ export function DailyColumns({
             />
           ))}
           <div className="relative flex items-end gap-0.5" style={{ height }}>
-            {data.map((d) => (
-              <div key={d.day} className="group relative flex h-full flex-1 items-end justify-center">
+            {data.map((d, i) => (
+              <div key={d.day} className="group relative flex h-full min-w-0 flex-1 items-end justify-center">
                 <div
-                  className={`w-full max-w-6 rounded-t ${d.highlight ? "bg-brand-700" : "bg-brand-500"} group-hover:bg-brand-900`}
-                  style={{ height: d.value > 0 ? Math.max((d.value / max) * height, 2) : 0 }}
+                  className={`w-full max-w-6 origin-bottom animate-grow-up rounded-t transition-colors ${d.highlight ? "bg-accent-500" : "bg-brand-500"} group-hover:bg-brand-900`}
+                  style={{
+                    height: d.value > 0 ? Math.max((d.value / max) * height, 2) : 0,
+                    animationDelay: `${i * 18}ms`,
+                  }}
                 />
                 <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden rounded-md bg-slate-900 px-2 py-1 text-xs whitespace-nowrap text-white shadow group-hover:block">
                   <p className="font-medium">{d.label}</p>
@@ -72,10 +75,19 @@ export function DailyColumns({
               </div>
             ))}
           </div>
-          <div className="mt-1 flex gap-0.5 text-xs text-slate-400">
+          {/* Etiquetas posicionadas encima del ancho de la columna, sin empujar el ancho del gráfico. */}
+          <div className="mt-1 flex h-4 gap-0.5 text-xs text-slate-400">
             {data.map((d, i) => (
-              <span key={d.day} className="flex-1 text-center whitespace-nowrap">
-                {(data.length - 1 - i) % 7 === 0 ? d.label : ""}
+              <span key={d.day} className="relative min-w-0 flex-1">
+                {(data.length - 1 - i) % 7 === 0 && (
+                  <span
+                    className={`absolute top-0 whitespace-nowrap ${
+                      i === data.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"
+                    } ${(data.length - 1 - i) % 14 === 0 ? "" : "hidden sm:inline"}`}
+                  >
+                    {d.label}
+                  </span>
+                )}
               </span>
             ))}
           </div>
@@ -119,12 +131,15 @@ export function HorizontalBars({
                 <span className="size-2.5 rounded-full" style={{ backgroundColor: r.dot }} aria-hidden />
               )}
               {r.label}
-              {r.detail && <span className="text-xs text-slate-500">{r.detail}</span>}
+              {r.detail && <span className="hidden text-xs text-slate-500 sm:inline">{r.detail}</span>}
             </span>
-            <span className="font-medium tabular-nums">{formatCOP(r.value)}</span>
+            <span className="font-medium whitespace-nowrap tabular-nums">{formatCOP(r.value)}</span>
           </div>
-          <div className="h-2 rounded-r bg-slate-100">
-            <div className="h-2 rounded-r bg-brand-500" style={{ width: `${(r.value / max) * 100}%` }} />
+          <div className="h-2.5 rounded-full bg-slate-100">
+            <div
+              className="h-2.5 origin-left animate-grow-right rounded-full bg-brand-500"
+              style={{ width: `${(r.value / max) * 100}%` }}
+            />
           </div>
         </li>
       ))}

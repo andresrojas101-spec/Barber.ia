@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarClock, CreditCard, HandCoins, Plus, Receipt, Trophy } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/app-shell";
+import { Carousel } from "@/components/carousel";
 import { DailyColumns, HorizontalBars } from "@/components/charts";
 import { requireUser } from "@/lib/auth";
 import { getBusinessContext } from "@/lib/business";
-import { formatCOP, PAYMENT_METHOD_LABEL } from "@/lib/format";
+import { APPOINTMENT_STATUS_LABEL, formatCOP, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import { currentPeriods, summarizeRevenue } from "@/lib/periods";
 import { createClient } from "@/lib/supabase/server";
-import { addDaysToDate, bogotaDayRange, formatDayShort } from "@/lib/time";
-import type { PaymentMethod } from "@/types/database";
+import { addDaysToDate, bogotaDayRange, formatDayLong, formatDayShort, formatTime } from "@/lib/time";
+import type { AppointmentStatus, PaymentMethod } from "@/types/database";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -63,6 +66,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
     { count: pending },
     { count: upcoming },
     businesses,
+    { data: todayAppts },
   ] = await Promise.all([
     revenueQuery,
     paymentsQuery,
@@ -71,6 +75,19 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
     apptQuery,
     consolidated
       ? supabase.from("businesses").select("id, name").order("name")
+      : Promise.resolve({ data: null }),
+    businessId
+      ? supabase
+          .from("appointments")
+          .select(
+            "id, barber_id, starts_at, status, client:clients(full_name), service:services(name), barber:business_members(display_name, color)",
+          )
+          .eq("business_id", businessId)
+          .gte("starts_at", bogotaDayRange(periods.today).from)
+          .lt("starts_at", bogotaDayRange(periods.today).to)
+          .not("status", "in", "(cancelled,no_show)")
+          .order("starts_at")
+          .limit(6)
       : Promise.resolve({ data: null }),
   ]);
 
@@ -148,54 +165,122 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const name = user.profile.full_name.split(" ")[0] || "";
   const isBarberOnly = !user.isSuperAdmin && !ctx?.isManager;
   const cards = [
-    { label: "Hoy", ...summary.day },
-    { label: "Esta semana", ...summary.week },
-    { label: "Este mes", ...summary.month },
+    {
+      label: "Hoy",
+      ...summary.day,
+      tone: "bg-brand-600 text-white border-brand-600",
+      sub: "text-brand-50",
+    },
+    { label: "Esta semana", ...summary.week, tone: "bg-accent-50 border-accent-100", sub: "text-slate-600" },
+    { label: "Este mes", ...summary.month, tone: "bg-mango-50 border-mango-100", sub: "text-slate-600" },
   ];
+
+  // Destacados para el carrusel: solo los que tienen datos.
+  const bestDay = chart.reduce((a, b) => (b.value > a.value ? b : a), chart[0]);
+  const monthTips = monthRows.reduce((s, r) => s + Number(r.tips), 0);
+  const topRow = consolidated ? businessRows[0] : barberRows[0];
+  const highlights: Highlight[] = [];
+  if (topRow && topRow.value > 0)
+    highlights.push({
+      icon: Trophy,
+      tone: "bg-accent-500 text-white",
+      kicker: consolidated ? "Barbería del mes" : isBarberOnly ? "Tu mes" : "Barbero del mes",
+      title: topRow.label,
+      value: formatCOP(topRow.value),
+      note: consolidated ? undefined : barberRows[0]?.detail,
+    });
+  if (bestDay && bestDay.value > 0)
+    highlights.push({
+      icon: CalendarClock,
+      tone: "bg-brand-500 text-white",
+      kicker: "Mejor día (30 días)",
+      title: bestDay.label,
+      value: formatCOP(bestDay.value),
+      note: `${bestDay.count} ${bestDay.count === 1 ? "venta" : "ventas"}`,
+    });
+  if (summary.month.count > 0)
+    highlights.push({
+      icon: Receipt,
+      tone: "bg-mango-500 text-ink",
+      kicker: "Ticket promedio del mes",
+      title: formatCOP(Math.round(summary.month.total / summary.month.count)),
+      note: `${summary.month.count} servicios en el mes`,
+    });
+  if (monthTips > 0)
+    highlights.push({
+      icon: HandCoins,
+      tone: "bg-ink text-white",
+      kicker: "Propinas del mes",
+      title: formatCOP(monthTips),
+      note: "100 % para los barberos",
+    });
+  if (methodRows[0])
+    highlights.push({
+      icon: CreditCard,
+      tone: "bg-brand-50 text-ink",
+      kicker: "Medio de pago favorito",
+      title: methodRows[0].label,
+      value: formatCOP(methodRows[0].value),
+    });
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={`Hola${name ? `, ${name}` : ""}`}
         description={
-          consolidated
-            ? "Ingresos consolidados de todas las barberías"
-            : isBarberOnly
-              ? `Tus servicios en ${ctx?.business.name ?? "la barbería"}`
-              : `Ingresos de ${ctx?.business.name ?? "tu barbería"}`
+          <span className="inline-block first-letter:uppercase">
+            {formatDayLong(periods.today)} ·{" "}
+            {consolidated
+              ? "Todas las barberías"
+              : isBarberOnly
+                ? `Tus servicios en ${ctx?.business.name ?? "la barbería"}`
+                : (ctx?.business.name ?? "tu barbería")}
+          </span>
         }
         action={
-          user.isSuperAdmin && ctx ? (
-            <div className="flex rounded-lg bg-white p-1 text-sm ring-1 ring-slate-200">
-              <Link
-                href="/"
-                className={`rounded-md px-3 py-1 ${consolidated ? "bg-brand-600 text-white" : "text-slate-600"}`}
-              >
-                Todas
+          <div className="flex flex-wrap items-center gap-3">
+            {user.isSuperAdmin && ctx && (
+              <div className="flex rounded-full bg-white p-1 text-sm ring-1 ring-slate-200">
+                <Link
+                  href="/"
+                  className={`rounded-full px-3 py-1 ${consolidated ? "bg-brand-600 text-white" : "text-slate-600"}`}
+                >
+                  Todas
+                </Link>
+                <Link
+                  href="/?vista=empresa"
+                  className={`rounded-full px-3 py-1 ${!consolidated ? "bg-brand-600 text-white" : "text-slate-600"}`}
+                >
+                  {ctx.business.name}
+                </Link>
+              </div>
+            )}
+            {ctx && !consolidated && (
+              <Link href="/caja/nueva" className="btn-primary">
+                <Plus className="size-4" aria-hidden /> Nueva venta
               </Link>
-              <Link
-                href="/?vista=empresa"
-                className={`rounded-md px-3 py-1 ${!consolidated ? "bg-brand-600 text-white" : "text-slate-600"}`}
-              >
-                {ctx.business.name}
-              </Link>
-            </div>
-          ) : undefined
+            )}
+          </div>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {cards.map((c) => (
-          <div key={c.label} className="card p-5">
-            <p className="text-sm text-slate-500">{c.label}</p>
+      {/* En el celular las tarjetas se deslizan; en pantallas grandes van en fila. */}
+      <div className="-mx-4 no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0">
+        {cards.map((c, i) => (
+          <div
+            key={c.label}
+            className={`min-w-[78%] shrink-0 animate-rise snap-start rounded-2xl border p-5 shadow-sm transition-transform hover:-translate-y-0.5 sm:min-w-0 ${c.tone}`}
+            style={{ animationDelay: `${i * 80}ms` }}
+          >
+            <p className={`text-sm ${c.sub}`}>{c.label}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(c.total)}</p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className={`mt-1 text-xs ${c.sub}`}>
               {c.count} {c.count === 1 ? "servicio" : "servicios"}
               {c.label === "Este mes" && delta !== null && (
-                <span className={delta >= 0 ? "text-emerald-700" : "text-accent-600"}>
+                <span className={delta >= 0 ? "font-medium text-emerald-700" : "font-medium text-accent-700"}>
                   {" "}
                   · {delta >= 0 ? "▲ +" : "▼ "}
-                  {delta}% vs. mes pasado a la fecha
+                  {delta}% vs. mes pasado
                 </span>
               )}
             </p>
@@ -206,14 +291,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       {(!!pending || !!upcoming) && (
         <div className="flex flex-wrap gap-3 text-sm">
           {!!upcoming && (
-            <Link href="/citas" className="rounded-lg bg-brand-50 px-3 py-2 text-brand-700 hover:underline">
+            <Link
+              href="/citas"
+              className="rounded-full bg-brand-50 px-4 py-2 font-medium text-brand-700 hover:bg-brand-100"
+            >
               {upcoming} {upcoming === 1 ? "cita pendiente" : "citas pendientes"} hoy
             </Link>
           )}
           {!!pending && !isBarberOnly && (
             <Link
               href="/pendientes"
-              className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900 hover:underline"
+              className="rounded-full bg-mango-100 px-4 py-2 font-medium text-mango-800 hover:bg-mango-50"
             >
               {pending} {pending === 1 ? "registro tardío" : "registros tardíos"} por aprobar
             </Link>
@@ -221,25 +309,80 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         </div>
       )}
 
-      <section className="card p-5">
-        <h2 className="mb-4 font-semibold">Ingresos de los últimos 30 días</h2>
-        <DailyColumns data={chart} label="Ingresos por día de los últimos 30 días" />
-      </section>
+      {highlights.length > 0 && (
+        <div>
+          <h2 className="mb-3 font-title text-lg">Destacados</h2>
+          <Carousel label="Destacados del mes" autoplayMs={5000}>
+            {highlights.map((h) => (
+              <HighlightCard key={h.kicker} {...h} />
+            ))}
+          </Carousel>
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className={`min-w-0 card p-5 ${todayAppts ? "lg:col-span-2" : "lg:col-span-3"}`}>
+          <h2 className="mb-4 font-title text-lg">Ingresos · últimos 30 días</h2>
+          <DailyColumns data={chart} label="Ingresos por día de los últimos 30 días" />
+        </section>
+        {todayAppts && (
+          <section className="min-w-0 card p-5">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="font-title text-lg">Agenda de hoy</h2>
+              <Link href="/citas" className="text-sm font-medium text-brand-700 hover:underline">
+                Ver todo
+              </Link>
+            </div>
+            {todayAppts.length === 0 ? (
+              <p className="text-sm text-slate-500">No hay citas para hoy.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {todayAppts.map((a) => (
+                  <li key={a.id}>
+                    <Link
+                      href={`/citas/${a.id}`}
+                      className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-sand"
+                    >
+                      <span className="w-[4.5rem] shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
+                        {formatTime(a.starts_at)}
+                      </span>
+                      <span
+                        className="h-9 w-1 shrink-0 rounded-full"
+                        style={{ backgroundColor: a.barber?.color ?? "#0fa3a3" }}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">
+                          {a.client?.full_name ?? "Cliente"}
+                        </span>
+                        <span className="block truncate text-xs text-slate-500">
+                          {a.service?.name ?? "Servicio"} · {a.barber?.display_name ?? "Barbero"}
+                        </span>
+                      </span>
+                      <StatusChip status={a.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {consolidated ? (
           <section className="card p-5">
-            <h2 className="mb-4 font-semibold">Por barbería este mes</h2>
+            <h2 className="mb-4 font-title text-lg">Por barbería este mes</h2>
             <HorizontalBars rows={businessRows} emptyText="Aún no hay barberías." />
           </section>
         ) : (
           <section className="card p-5">
-            <h2 className="mb-4 font-semibold">{isBarberOnly ? "Tu mes" : "Por barbero este mes"}</h2>
+            <h2 className="mb-4 font-title text-lg">{isBarberOnly ? "Tu mes" : "Por barbero este mes"}</h2>
             <HorizontalBars rows={barberRows} emptyText="Sin ventas este mes." />
           </section>
         )}
         <section className="card p-5">
-          <h2 className="mb-4 font-semibold">Medios de pago este mes</h2>
+          <h2 className="mb-4 font-title text-lg">Medios de pago este mes</h2>
           <HorizontalBars rows={methodRows} emptyText="Sin ventas este mes." />
         </section>
       </div>
@@ -248,5 +391,43 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         Incluye propinas. No incluye ventas anuladas ni registros tardíos sin aprobar.
       </p>
     </div>
+  );
+}
+
+type Highlight = {
+  icon: LucideIcon;
+  tone: string;
+  kicker: string;
+  title: string;
+  value?: string;
+  note?: string;
+};
+
+function HighlightCard({ icon: Icon, tone, kicker, title, value, note }: Highlight) {
+  return (
+    <div className={`relative h-full overflow-hidden rounded-2xl p-5 shadow-sm ${tone}`}>
+      <Icon className="absolute -right-3 -bottom-3 size-24 opacity-15" aria-hidden />
+      <p className="text-xs font-semibold tracking-wide uppercase opacity-80">{kicker}</p>
+      <p className="mt-2 truncate font-title text-2xl">{title}</p>
+      {value && <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>}
+      {note && <p className="mt-1 text-sm opacity-80">{note}</p>}
+    </div>
+  );
+}
+
+const STATUS_TONE: Record<AppointmentStatus, string> = {
+  scheduled: "bg-slate-100 text-slate-700",
+  confirmed: "bg-mango-100 text-mango-800",
+  in_progress: "bg-brand-600 text-white",
+  completed: "bg-brand-50 text-brand-700",
+  cancelled: "bg-slate-100 text-slate-500",
+  no_show: "bg-accent-50 text-accent-700",
+};
+
+function StatusChip({ status }: { status: AppointmentStatus }) {
+  return (
+    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_TONE[status]}`}>
+      {APPOINTMENT_STATUS_LABEL[status]}
+    </span>
   );
 }
