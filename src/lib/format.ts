@@ -68,3 +68,8 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+export function memberRole(m: { is_manager: boolean; is_barber: boolean }): string {
+  if (m.is_manager && m.is_barber) return "Gerente y barbero";
+  return m.is_manager ? "Gerente" : "Barbero";
+}

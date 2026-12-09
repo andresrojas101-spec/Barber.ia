@@ -6,29 +6,32 @@
 - [x] Next.js 16 + Supabase + Tailwind, identidad visual clara (azul + acento rojo)
 - [x] Esquema de base de datos multiempresa con RLS y 29 pruebas automáticas
 - [x] Login, menú según rol (admin / gerente / barbero), versión móvil
-- [x] Admin: listar, crear y editar empresas; agregar gerentes y barberos (con invitación por correo)
+- [x] Admin: listar, crear y editar empresas; agregar gerentes y barberos (con contraseña inicial)
 - [x] Panel de ingresos de hoy, semana y mes
 - [x] Tirilla pública `/t/<token>` y mensaje de WhatsApp
 
-## Sprint 1 — Operación diaria
+## Sprint 1 — Operación diaria ✅
 
-- [ ] **Servicios y precios:** CRUD, orden, categorías, activar/desactivar
-- [ ] **Equipo:** el gerente gestiona barberos, comisiones, colores y horario de atención
-- [ ] **Caja:** registrar venta (servicios, cliente, propina, descuento, medio de pago) y botón de WhatsApp
-- [ ] **Registro tardío:** formulario con fecha real y motivo + bandeja de aprobación del gerente
-- [ ] Selector de empresa para el admin (entrar a ver cualquier barbería)
+- [x] **Servicios y precios:** CRUD, orden, categorías, activar/desactivar
+- [x] **Equipo:** el gerente gestiona barberos, comisiones, colores y horario de atención
+- [x] **Caja:** registrar venta (servicios, cliente, propina, descuento, medio de pago) y botón de WhatsApp
+- [x] **Registro tardío:** formulario con fecha real y motivo + bandeja de aprobación del gerente
+- [x] Selector de empresa para el admin (entrar a ver cualquier barbería)
 
-## Sprint 2 — Agenda
+## Sprint 2 — Agenda ✅ (salvo arrastrar y vista semanal)
 
-- [ ] Calendario día/semana con columna por barbero
-- [ ] Crear, editar, reprogramar (arrastrar), cancelar y eliminar citas
-- [ ] Validar choques de horario del barbero
-- [ ] De cita atendida → venta con servicios precargados
+- [x] Calendario del día con columna por barbero
+- [ ] Vista semanal
+- [x] Crear, editar, reprogramar, cancelar y eliminar citas; recordatorio por WhatsApp
+- [ ] Reprogramar arrastrando
+- [x] Validar choques de horario del barbero
+- [x] De cita atendida → venta con servicios precargados
 
 ## Sprint 3 — Clientes y reportes
 
-- [ ] Listado con segmentos (frecuente, ocasional, inactivo, nuevo) y ficha con historial
-- [ ] Dashboards con gráficas: ingresos por día/semana/mes, por barbero, por servicio, por medio de pago
+- [x] Listado con segmentos (frecuente, ocasional, inactivo, nuevo) y ficha con historial
+- [x] Dashboards: hoy/semana/mes, últimos 30 días, por barbero, por medio de pago, por barbería (admin)
+- [ ] Ingresos por servicio
 - [ ] Comisiones por barbero y cierre de caja diario
 - [ ] Exportar a Excel
 

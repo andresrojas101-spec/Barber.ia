@@ -13,8 +13,10 @@
   --color-brand-700: #1a37a8;
   --color-brand-900: #142463;
 
+  --color-accent-50: #fdeeee;
   --color-accent-500: #e23d3d;
   --color-accent-600: #c92a2a;
+  --color-accent-700: #a32020;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }

@@ -193,11 +193,19 @@ type Insertable<Row, Generated extends keyof Row, Optional extends keyof Row = n
 > &
   Partial<Pick<Row, Generated | Optional>>;
 
-type Table<Row, Insert, Update = Partial<Insert>> = {
+type Rel<Table extends string, Column extends string, Ref extends string> = {
+  foreignKeyName: `${Table}_${Column}_fkey`;
+  columns: [Column];
+  isOneToOne: false;
+  referencedRelation: Ref;
+  referencedColumns: ["id"];
+};
+
+type Table<Row, Insert, Relationships extends unknown[] = []> = {
   Row: Row;
   Insert: Insert;
-  Update: Update;
-  Relationships: [];
+  Update: Partial<Insert>;
+  Relationships: Relationships;
 };
 
 type AutoCols = "id" | "created_at" | "updated_at";
@@ -234,7 +242,8 @@ export type Database = {
           BusinessMember,
           AutoCols,
           "user_id" | "phone" | "is_manager" | "is_barber" | "commission_pct" | "color" | "active"
-        >
+        >,
+        [Rel<"business_members", "business_id", "businesses">]
       >;
       services: Table<
         Service,
@@ -254,7 +263,12 @@ export type Database = {
           Appointment,
           AutoCols | "reschedule_count",
           "client_id" | "service_id" | "status" | "notes" | "created_by"
-        >
+        >,
+        [
+          Rel<"appointments", "client_id", "clients">,
+          Rel<"appointments", "barber_id", "business_members">,
+          Rel<"appointments", "service_id", "services">,
+        ]
       >;
       sales: Table<
         Sale,
@@ -275,9 +289,18 @@ export type Database = {
           | "void_reason"
           | "notes"
           | "created_by"
-        >
+        >,
+        [
+          Rel<"sales", "client_id", "clients">,
+          Rel<"sales", "barber_id", "business_members">,
+          Rel<"sales", "appointment_id", "appointments">,
+        ]
       >;
-      sale_items: Table<SaleItem, Insertable<SaleItem, "id" | "line_total", "service_id" | "quantity">>;
+      sale_items: Table<
+        SaleItem,
+        Insertable<SaleItem, "id" | "line_total", "service_id" | "quantity">,
+        [Rel<"sale_items", "sale_id", "sales">, Rel<"sale_items", "service_id", "services">]
+      >;
     };
     Views: {
       client_stats: { Row: ClientStats; Relationships: [] };
@@ -286,6 +309,30 @@ export type Database = {
     Functions: {
       get_receipt: { Args: { p_token: string }; Returns: Receipt | null };
       is_super_admin: { Args: Record<string, never>; Returns: boolean };
+      is_manager: { Args: { p_business: string }; Returns: boolean };
+      create_sale: {
+        Args: {
+          p_business: string;
+          p_barber: string;
+          p_items: { service_id: string; quantity: number }[];
+          p_client?: string | null;
+          p_performed_at?: string;
+          p_payment?: PaymentMethod;
+          p_discount?: number;
+          p_tip?: number;
+          p_entry_reason?: string | null;
+          p_notes?: string | null;
+          p_appointment?: string | null;
+        };
+        Returns: {
+          id: string;
+          receipt_number: string;
+          receipt_token: string;
+          total: number;
+          entry_type: EntryType;
+          review_status: ReviewStatus;
+        };
+      };
     };
     Enums: {
       business_status: BusinessStatus;
