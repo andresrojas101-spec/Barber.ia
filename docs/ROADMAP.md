@@ -18,22 +18,22 @@
 - [x] **Registro tardío:** formulario con fecha real y motivo + bandeja de aprobación del gerente
 - [x] Selector de empresa para el admin (entrar a ver cualquier barbería)
 
-## Sprint 2 — Agenda ✅ (salvo arrastrar y vista semanal)
+## Sprint 2 — Agenda ✅ (salvo arrastrar)
 
 - [x] Calendario del día con columna por barbero
-- [ ] Vista semanal
+- [x] Vista semanal
 - [x] Crear, editar, reprogramar, cancelar y eliminar citas; recordatorio por WhatsApp
 - [ ] Reprogramar arrastrando
 - [x] Validar choques de horario del barbero
 - [x] De cita atendida → venta con servicios precargados
 
-## Sprint 3 — Clientes y reportes
+## Sprint 3 — Clientes y reportes ✅
 
 - [x] Listado con segmentos (frecuente, ocasional, inactivo, nuevo) y ficha con historial
 - [x] Dashboards: hoy/semana/mes, últimos 30 días, por barbero, por medio de pago, por barbería (admin)
-- [ ] Ingresos por servicio
-- [ ] Comisiones por barbero y cierre de caja diario
-- [ ] Exportar a Excel
+- [x] Ingresos por servicio (en Reportes)
+- [x] Comisiones por barbero y cierre de caja por medio de pago (Reportes)
+- [x] Exportar a Excel (CSV: ventas, barberos, servicios)
 
 ## Ideas para después
 

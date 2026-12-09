@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/app-shell";
+import { ViewToggle, WeekView } from "./week-view";
 import { requireBusiness } from "@/lib/business";
 import { APPOINTMENT_STATUS_LABEL } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -28,10 +29,12 @@ const hhmm = (min: number) =>
   `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 export default async function AgendaPage({ searchParams }: PageProps<"/citas">) {
-  const { business, member, isManager } = await requireBusiness();
+  const ctx = await requireBusiness();
+  const { business, member, isManager } = ctx;
   const sp = await searchParams;
   const today = todayInBogota();
   const day = isValidDay(sp.dia) ? sp.dia : today;
+  if (sp.vista === "semana") return <WeekView ctx={ctx} day={day} today={today} />;
   const { from, to } = bogotaDayRange(day);
   const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
 
@@ -114,6 +117,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/citas">) 
           </Link>
         )}
         <span className="ml-2 text-sm text-slate-600 first-letter:uppercase">{formatDayLong(day)}</span>
+        <ViewToggle day={day} week={false} />
       </div>
 
       {columns.length === 0 ? (

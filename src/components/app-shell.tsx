@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  BarChart3,
   Building2,
   CalendarDays,
   ClipboardClock,
@@ -30,6 +31,7 @@ function navFor(user: CurrentUser, ctx: BusinessContext | null): NavItem[] {
     );
     if (ctx.isManager) {
       items.push(
+        { href: "/reportes", label: "Reportes y comisiones", short: "Reportes", icon: BarChart3 },
         { href: "/pendientes", label: "Registros tardíos", short: "Tardíos", icon: ClipboardClock },
         { href: "/servicios", label: "Servicios y precios", short: "Servicios", icon: Scissors },
         { href: "/equipo", label: "Equipo y horario", short: "Equipo", icon: UserRoundCog },
