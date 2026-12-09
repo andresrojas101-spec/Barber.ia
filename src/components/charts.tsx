@@ -74,7 +74,7 @@ export function DailyColumns({
           </div>
           <div className="mt-1 flex gap-0.5 text-xs text-slate-400">
             {data.map((d, i) => (
-              <span key={d.day} className="flex-1 text-center">
+              <span key={d.day} className="flex-1 text-center whitespace-nowrap">
                 {(data.length - 1 - i) % 7 === 0 ? d.label : ""}
               </span>
             ))}

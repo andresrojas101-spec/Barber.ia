@@ -124,7 +124,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/citas">) 
         <EmptyState title="No hay barberos activos">Agrega barberos en Equipo y horario.</EmptyState>
       ) : (
         <div className="overflow-x-auto card">
-          <div className="flex min-w-fit">
+          <div className="flex w-full min-w-fit">
             <div className="sticky left-0 z-10 w-14 shrink-0 border-r border-slate-100 bg-white">
               <div className="h-10 border-b border-slate-100" />
               <div className="relative" style={{ height }}>
@@ -142,7 +142,10 @@ export default async function AgendaPage({ searchParams }: PageProps<"/citas">) 
               </div>
             </div>
             {columns.map((b) => (
-              <div key={b.id} className="w-48 shrink-0 border-r border-slate-100 last:border-r-0 sm:w-56">
+              <div
+                key={b.id}
+                className="min-w-48 flex-1 border-r border-slate-100 last:border-r-0 sm:min-w-56"
+              >
                 <div className="flex h-10 items-center gap-2 border-b border-slate-100 px-3 text-sm font-medium">
                   <span className="size-2.5 rounded-full" style={{ backgroundColor: b.color }} aria-hidden />
                   {b.display_name}
