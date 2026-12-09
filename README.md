@@ -57,9 +57,9 @@ npm run dev                  # http://localhost:3000
 
 ### Base de datos
 
-1. En Supabase → **SQL Editor**, ejecuta el contenido de
-   `supabase/migrations/20261209000000_esquema_inicial.sql`
-   (o con la CLI: `npx supabase link` y `npx supabase db push`).
+1. En Supabase → **SQL Editor**, ejecuta **en orden** el contenido de cada archivo de
+   `supabase/migrations/` (primero `…000000_esquema_inicial.sql`, luego `…000001_permisos_api.sql`)
+   o, con la CLI, `npx supabase link` y `npx supabase db push`.
 2. En **Authentication → Users**, crea tu usuario.
 3. Conviértelo en administrador desde el SQL Editor:
 

@@ -2,9 +2,8 @@
 -- Se ejecuta con scripts/test-db.sh. Cualquier aserción fallida aborta con error.
 \set ON_ERROR_STOP 1
 
--- Grants equivalentes a los que Supabase da por defecto.
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant select on all tables in schema public to anon;
+-- Los permisos de tablas vienen de la migración *_permisos_api.sql (no se otorgan aquí),
+-- así las pruebas también verifican que esa migración sea suficiente.
 
 create function pg_temp.as_user(u text) returns void language sql as
   $$ select set_config('request.jwt.claim.sub', coalesce(u, ''), false) $$;
@@ -154,7 +153,8 @@ reset role;
 select receipt_token as tok from public.sales where id = 'eeeeeeee-0000-0000-0000-000000000001' \gset
 set role anon;
 select pg_temp.as_user(null);
-select pg_temp.check('anónimo no lee tablas', (select count(*) from public.sales) = 0);
+select pg_temp.blocked('anónimo lee ventas', $$select * from public.sales$$);
+select pg_temp.blocked('anónimo lee clientes', $$select * from public.clients$$);
 select pg_temp.check('anónimo lee la tirilla con su token',
   (select (r ->> 'total')::int = 45000 and r -> 'items' -> 0 ->> 'description' = 'Corte clásico'
      from public.get_receipt(:'tok') r));
