@@ -139,6 +139,8 @@ select pg_temp.blocked('barbero aprueba su registro tardío',
 -- --- Barbero 2 ----------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
 select pg_temp.check('barbero 2 no ve ventas de barbero 1', (select count(*) from public.sales) = 0);
+select pg_temp.check('barbero 2 no ve visitas ni valor de clientes por ventas ajenas',
+  (select total_visits = 0 and lifetime_value = 0 from public.client_stats));
 insert into public.appointments (id, business_id, barber_id, client_id, service_id, starts_at, ends_at)
 values ('ffffffff-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
         'bbbbbbbb-0000-0000-0000-000000000002', 'dddddddd-0000-0000-0000-000000000001',
@@ -177,6 +179,16 @@ select pg_temp.check('gerente registra venta para cualquier barbero',
      '[{"service_id":"cccccccc-0000-0000-0000-000000000001","quantity":2}]', p_discount => 5000)) ->> 'total' = '45000'));
 select pg_temp.check('cliente con 1 visita reciente es ocasional (umbral 3)',
   (select segment = 'occasional' and total_visits = 1 from public.client_stats));
+-- Un registro tardío pendiente no cuenta como visita hasta que se aprueba.
+select (public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001',
+  '[{"service_id":"cccccccc-0000-0000-0000-000000000002"}]', 'dddddddd-0000-0000-0000-000000000001',
+  now() - interval '3 days')) ->> 'id' as sale4 \gset
+select pg_temp.check('gerente registra tardío: queda aprobado y cuenta como visita',
+  (select review_status = 'approved' from public.sales where id = :'sale4')
+  and (select total_visits = 2 from public.client_stats));
+update public.sales set review_status = 'rejected' where id = :'sale4';
+select pg_temp.check('venta rechazada no cuenta como visita ni suma al cliente',
+  (select total_visits = 1 and lifetime_value = 45000 from public.client_stats));
 
 -- --- Anónimo: tirilla pública -------------------------------------------------
 reset role;

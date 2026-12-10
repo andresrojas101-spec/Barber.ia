@@ -269,6 +269,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         {cards.map((c, i) => (
           <div
             key={c.label}
+            data-testid={`kpi-${c.label}`}
             className={`min-w-[78%] shrink-0 animate-rise snap-start rounded-2xl border p-5 shadow-sm transition-transform hover:-translate-y-0.5 sm:min-w-0 ${c.tone}`}
             style={{ animationDelay: `${i * 80}ms` }}
           >
