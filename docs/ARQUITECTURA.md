@@ -36,6 +36,12 @@ Funciones de autorización (`security definer`):
 | `is_manager(empresa)`   | es gerente de la empresa (o es super admin)  |
 | `my_member_id(empresa)` | id del barbero asociado al usuario           |
 
+Para **leer**, las políticas no llaman esas funciones fila por fila (Postgres no puede
+optimizarlas y el costo crece con cada venta). Usan listas que se calculan **una sola vez por
+consulta**: `business_id = any ((select my_business_ids())::uuid[])`, con
+`my_business_ids()`, `my_managed_business_ids()` y `my_member_ids()`. Con un año de ventas
+(~17.000) la vista de clientes pasó de 428 ms a 11 ms. Usa el mismo patrón en tablas nuevas.
+
 Resumen de permisos:
 
 | Recurso                    | Barbero                        | Gerente               | Admin |

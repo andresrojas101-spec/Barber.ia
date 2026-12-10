@@ -3,6 +3,12 @@
 import { Children, useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+// Posición de cada lámina medida desde la primera (independiente de márgenes y rellenos).
+function positions(el: HTMLElement): number[] {
+  const items = Array.from(el.children) as HTMLElement[];
+  return items.map((item) => item.offsetLeft - items[0].offsetLeft);
+}
+
 /**
  * Carrusel deslizable: con el dedo en el celular (scroll-snap nativo) y con flechas,
  * puntos o teclado en el computador. Avanza solo cada `autoplayMs` si se pide, y se
@@ -29,28 +35,23 @@ export function Carousel({
 
   const update = useCallback(() => {
     const el = trackRef.current;
-    if (!el) return;
-    const items = Array.from(el.children) as HTMLElement[];
+    if (!el || !el.children.length) return;
+    const pos = positions(el);
     const left = el.scrollLeft;
     let best = 0;
-    items.forEach((item, i) => {
-      if (
-        Math.abs(item.offsetLeft - el.offsetLeft - left) <
-        Math.abs(items[best].offsetLeft - el.offsetLeft - left)
-      )
-        best = i;
+    pos.forEach((p, i) => {
+      if (Math.abs(p - left) < Math.abs(pos[best] - left)) best = i;
     });
     const end = left + el.clientWidth >= el.scrollWidth - 4;
-    setActive(end ? items.length - 1 : best);
+    setActive(end && left > 4 ? pos.length - 1 : best);
     setAtStart(left <= 4);
     setAtEnd(end);
   }, []);
 
   const goTo = useCallback((i: number) => {
     const el = trackRef.current;
-    const item = el?.children[i] as HTMLElement | undefined;
-    if (!el || !item) return;
-    el.scrollTo({ left: item.offsetLeft - el.offsetLeft, behavior: "smooth" });
+    if (!el || !el.children[i]) return;
+    el.scrollTo({ left: positions(el)[i], behavior: "smooth" });
   }, []);
 
   useEffect(() => {
@@ -89,7 +90,7 @@ export function Carousel({
         ref={trackRef}
         onScroll={update}
         tabIndex={0}
-        className="-mx-1 no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-1 pb-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        className="-mx-1 no-scrollbar flex snap-x snap-mandatory scroll-px-1 gap-4 overflow-x-auto scroll-smooth px-1 pb-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         {slides.map((slide, i) => (
           <div

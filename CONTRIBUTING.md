@@ -31,6 +31,8 @@ Nunca uses la base de datos de producción para desarrollar.
   (`20261215000000_agenda_bloqueos.sql`). No edites migraciones que ya se aplicaron en producción.
 - Toda tabla nueva lleva `business_id`, RLS activado y políticas. Agrega casos a
   `supabase/tests/rls_test.sql` y corre `npm run test:db`.
+- En las políticas de lectura usa `business_id = any ((select my_business_ids())::uuid[])`, no
+  `is_member(business_id)`: la primera se calcula una vez por consulta, la segunda fila por fila.
 - Dinero: `bigint` en pesos (sin centavos). Fechas: `timestamptz`; se muestran en `America/Bogota`.
 
 ## Convenciones de código

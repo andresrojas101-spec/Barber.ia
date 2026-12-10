@@ -32,21 +32,24 @@ export function HoursForm({ hours }: { hours: BusinessHours[] }) {
         const h = hours.find((x) => x.weekday === day);
         const closed = configured ? !h : day === 0;
         return (
-          <div key={day} className="grid grid-cols-[6rem_1fr_1fr_auto] items-center gap-2 text-sm">
+          <div
+            key={day}
+            className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 text-sm sm:grid-cols-[6rem_1fr_1fr_auto]"
+          >
             <span className="font-medium">{label}</span>
             <input
               type="time"
               name={`opens_${day}`}
               defaultValue={h?.opens_at.slice(0, 5) ?? "08:00"}
               aria-label={`${label}: abre`}
-              className="input py-1.5"
+              className="input min-w-0 px-2 py-1.5"
             />
             <input
               type="time"
               name={`closes_${day}`}
               defaultValue={h?.closes_at.slice(0, 5) ?? "20:00"}
               aria-label={`${label}: cierra`}
-              className="input py-1.5"
+              className="input min-w-0 px-2 py-1.5"
             />
             <label className="flex items-center gap-1.5 text-slate-600">
               <input type="checkbox" name={`closed_${day}`} defaultChecked={closed} className="size-4" />

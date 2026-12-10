@@ -82,6 +82,8 @@ El proyecto `barber-ia` en Vercel está conectado a este repositorio:
 Variables de entorno configuradas en Vercel (Settings → Environment Variables):
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (llave _publishable_) y
 `SUPABASE_SERVICE_ROLE_KEY` (llave _secret_, marcada como sensible).
+Las funciones corren en la región `pdx1` de Vercel (Portland, ver `vercel.json`), junto a Supabase
+(`us-west-2`, Oregón): cada consulta a la base de datos queda a pocos milisegundos.
 Hoy producción y preview usan el mismo proyecto de Supabase (`Barberia-dev`); antes de tener
 clientes reales se creará un proyecto de Supabase aparte para producción.
 
@@ -95,7 +97,25 @@ clientes reales se creará un proyecto de Supabase aparte para producción.
 | `npm run typecheck` | Verificación de tipos                                                                      |
 | `npm test`          | Pruebas unitarias (Vitest)                                                                 |
 | `npm run test:db`   | Aplica migraciones en un Postgres limpio y prueba las reglas RLS (requiere `DATABASE_URL`) |
+| `npm run test:e2e`  | Pruebas de punta a punta con la app compilada y datos de prueba (requiere `DATABASE_URL`)  |
 | `npm run format`    | Formatea con Prettier                                                                      |
+
+### Pruebas de punta a punta
+
+`npm run test:e2e` compila la app en modo producción y la prueba en un navegador contra un
+Postgres local con las migraciones reales y los datos de `e2e/seed.sql` (más de 1.000 ventas,
+3 barberos, citas, anuladas, tardías y una segunda barbería). Una API compatible con Supabase
+(`e2e/supabase-shim.mjs`) aplica RLS igual que en producción. Comprueba:
+
+- Que las cifras del panel, reportes, comisiones y el Excel coincidan con la base de datos.
+- El carrusel de destacados (flechas, puntos, teclado, deslizar, avance automático y pausa).
+- Los flujos de caja, tirilla pública, anulación, aprobación de tardíos y citas que se cruzan.
+- Los permisos de barbero, gerente y administrador.
+- Que cada pantalla responda en menos de 800 ms y no se desborde en el celular.
+
+```bash
+DATABASE_URL=postgres://postgres@localhost:5432/postgres npm run test:e2e
+```
 
 ## Licencia
 
