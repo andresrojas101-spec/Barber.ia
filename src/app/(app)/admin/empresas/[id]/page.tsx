@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { openBusiness } from "@/app/(app)/business-actions";
 import { PageHeader } from "@/components/app-shell";
 import { requireSuperAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { addMember, updateBusiness } from "../actions";
+import { addMember } from "@/app/(app)/equipo/actions";
+import { MemberForm } from "@/app/(app)/equipo/member-form";
+import { memberRole } from "@/lib/format";
+import { updateBusiness } from "../actions";
 import { BusinessForm } from "../business-form";
-import { MemberForm } from "./member-form";
 
 export const metadata: Metadata = { title: "Empresa" };
-
-function memberRole(m: { is_manager: boolean; is_barber: boolean }) {
-  if (m.is_manager && m.is_barber) return "Gerente y barbero";
-  return m.is_manager ? "Gerente" : "Barbero";
-}
 
 export default async function BusinessPage({ params }: PageProps<"/admin/empresas/[id]">) {
   await requireSuperAdmin();
@@ -39,6 +37,13 @@ export default async function BusinessPage({ params }: PageProps<"/admin/empresa
         <PageHeader
           title={business.name}
           description={[business.neighborhood, business.city].filter(Boolean).join(", ")}
+          action={
+            <form action={openBusiness.bind(null, id, "/equipo")}>
+              <button type="submit" className="btn-secondary">
+                Administrar esta barbería <ArrowRight className="size-4" aria-hidden />
+              </button>
+            </form>
+          }
         />
         <BusinessForm
           action={updateBusiness.bind(null, id)}

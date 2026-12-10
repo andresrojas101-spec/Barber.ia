@@ -56,11 +56,3 @@ export async function requireSuperAdmin(): Promise<CurrentUser> {
   if (!user.isSuperAdmin) redirect("/");
   return user;
 }
-
-export function roleLabel(user: CurrentUser): string {
-  if (user.isSuperAdmin) return "Administrador";
-  const m = user.memberships[0];
-  if (!m) return "Sin empresa";
-  if (m.is_manager && m.is_barber) return "Gerente y barbero";
-  return m.is_manager ? "Gerente" : "Barbero";
-}

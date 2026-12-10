@@ -1,39 +1,82 @@
 @import "tailwindcss";
 
 /*
- * Identidad visual de Barber.ia — estilo claro y limpio.
- * Inspirado en el poste de barbero: azul profundo como color principal,
- * rojo como acento puntual. Cambia aquí y se actualiza toda la app.
+ * Identidad visual de Barber.ia — estilo "Caribe moderno" (Barranquilla).
+ * Blanco luminoso con turquesa (principal), coral (acento) y mango (resalte),
+ * texto azul profundo y la franja diagonal del poste de barbero.
+ * Cambia aquí y se actualiza toda la app.
  */
 @theme {
-  --color-brand-50: #eff4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-500: #2f5bea;
-  --color-brand-600: #1f45d1;
-  --color-brand-700: #1a37a8;
-  --color-brand-900: #142463;
+  --color-brand-50: #e7f7f7;
+  --color-brand-100: #c4ecec;
+  --color-brand-500: #0fa3a3;
+  --color-brand-600: #0a8080;
+  --color-brand-700: #086a6a;
+  --color-brand-900: #102a43;
 
-  --color-accent-500: #e23d3d;
-  --color-accent-600: #c92a2a;
+  --color-accent-50: #fff1ec;
+  --color-accent-100: #ffdcd0;
+  --color-accent-500: #ff6b4a;
+  --color-accent-600: #e04e2d;
+  --color-accent-700: #b93a1d;
+
+  --color-mango-50: #fff8e6;
+  --color-mango-100: #ffefc2;
+  --color-mango-500: #ffb703;
+  --color-mango-800: #7a5200;
+
+  --color-ink: #102a43;
+  --color-sand: #fbfaf7;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), var(--font-inter), ui-sans-serif, sans-serif;
+
+  --animate-grow-up: grow-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-grow-right: grow-right 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-rise: rise 0.45s ease-out both;
+
+  @keyframes grow-up {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes grow-right {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-sand text-ink antialiased;
 }
 
 /* Componentes base reutilizables (Tailwind v4: @utility en vez de @layer components) */
 @utility card {
-  @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow-md;
 }
 
 @utility btn-secondary {
@@ -46,4 +89,29 @@ body {
 
 @utility label {
   @apply mb-1 block text-sm font-medium text-slate-700;
+}
+
+/* Franja diagonal del poste de barbero (coral, blanco, turquesa) */
+@utility barber-stripe {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-accent-500) 0 12px,
+    #fff 12px 20px,
+    var(--color-brand-500) 20px 32px,
+    #fff 32px 40px
+  );
+}
+
+/* Títulos con la letra de marca */
+@utility font-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Carril horizontal deslizable sin barra visible */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

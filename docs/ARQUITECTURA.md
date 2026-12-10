@@ -75,6 +75,12 @@ businesses ─┬─ business_hours
 - **Ventas no se borran:** se anulan (`status = 'voided'`) para conservar el consecutivo.
 - **Total** = subtotal − descuento + propina (columna generada). El subtotal se recalcula desde los ítems.
 - **Reprogramaciones** de citas se cuentan en `reschedule_count`.
+- **Ventas solo con `create_sale()`:** la app no inserta en `sales`/`sale_items` directamente (un trigger lo
+  bloquea). La función toma los precios del catálogo de servicios (el cliente no puede inventarlos), valida que
+  barbero, cliente, cita y servicios sean de la misma barbería y marca la cita como atendida.
+- **Choques de agenda:** restricción de exclusión `appointments_no_overlap` (`btree_gist`): un barbero no puede
+  tener dos citas activas que se crucen. Las canceladas y "no asistió" liberan el espacio.
+- **Revisión:** solo los registros tardíos/fuera de horario se aprueban o rechazan; anular exige motivo.
 
 ### Clasificación de clientes (`client_stats`)
 
@@ -102,11 +108,13 @@ Versión 2 (cuando haya volumen): WhatsApp Cloud API para envío automático y r
 
 ## Decisiones
 
-| Decisión                      | Motivo                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- |
-| Next.js + Supabase            | Rápido de construir, capa gratuita para arrancar, RLS resuelve el multiempresa                     |
-| Sin `cacheComponents`         | La app es casi toda autenticada; se renderiza por petición. Se puede activar para páginas públicas |
-| `proxy.ts` (antes middleware) | Convención de Next.js 16                                                                           |
-| Dinero en `bigint` COP        | El peso no usa centavos en la práctica; evita errores de punto flotante                            |
-| Tipos escritos a mano         | Hasta crear el proyecto Supabase; luego `supabase gen types`                                       |
-| Datos personales              | Ley 1581 de 2012: `marketing_opt_in` en clientes antes de enviar campañas                          |
+| Decisión                       | Motivo                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Next.js + Supabase             | Rápido de construir, capa gratuita para arrancar, RLS resuelve el multiempresa                                   |
+| Sin `cacheComponents`          | La app es casi toda autenticada; se renderiza por petición. Se puede activar para páginas públicas               |
+| `proxy.ts` (antes middleware)  | Convención de Next.js 16                                                                                         |
+| Cuentas con contraseña inicial | El SMTP por defecto de Supabase solo envía a miembros del proyecto; el gerente crea el acceso y entrega la clave |
+| Empresa activa en cookie       | `barberia_empresa` guarda con qué barbería trabaja el admin (o quien pertenezca a varias)                        |
+| Dinero en `bigint` COP         | El peso no usa centavos en la práctica; evita errores de punto flotante                                          |
+| Tipos escritos a mano          | Hasta crear el proyecto Supabase; luego `supabase gen types`                                                     |
+| Datos personales               | Ley 1581 de 2012: `marketing_opt_in` en clientes antes de enviar campañas                                        |

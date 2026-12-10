@@ -2,9 +2,8 @@
 -- Se ejecuta con scripts/test-db.sh. Cualquier aserción fallida aborta con error.
 \set ON_ERROR_STOP 1
 
--- Grants equivalentes a los que Supabase da por defecto.
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant select on all tables in schema public to anon;
+-- Los permisos de tablas vienen de la migración *_permisos_api.sql (no se otorgan aquí),
+-- así las pruebas también verifican que esa migración sea suficiente.
 
 create function pg_temp.as_user(u text) returns void language sql as
   $$ select set_config('request.jwt.claim.sub', coalesce(u, ''), false) $$;
@@ -91,34 +90,49 @@ select pg_temp.blocked('barbero edita precios',
 select pg_temp.blocked('barbero se vuelve super admin',
   $$update public.profiles set is_super_admin = true where id = auth.uid()$$);
 
-insert into public.sales (id, business_id, barber_id, client_id, performed_at, payment_method, tip)
-values ('eeeeeeee-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
-        'bbbbbbbb-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001',
-        least(now(), date_trunc('day', now() at time zone 'America/Bogota') at time zone 'America/Bogota' + interval '10 hours'),
-        'nequi', 5000);
-insert into public.sale_items (sale_id, business_id, service_id, description, unit_price) values
-  ('eeeeeeee-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'cccccccc-0000-0000-0000-000000000001', 'Corte clásico', 25000),
-  ('eeeeeeee-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'cccccccc-0000-0000-0000-000000000002', 'Barba', 15000);
+-- Venta normal hoy (10 a. m. hora Colombia, o ahora si aún no son las 10).
+select (public.create_sale(
+  p_business => '11111111-1111-1111-1111-111111111111',
+  p_barber => 'bbbbbbbb-0000-0000-0000-000000000001',
+  p_items => '[{"service_id":"cccccccc-0000-0000-0000-000000000001","quantity":1},
+               {"service_id":"cccccccc-0000-0000-0000-000000000002","quantity":1}]',
+  p_client => 'dddddddd-0000-0000-0000-000000000001',
+  p_performed_at => least(now(), date_trunc('day', now() at time zone 'America/Bogota') at time zone 'America/Bogota' + interval '10 hours'),
+  p_payment => 'nequi',
+  p_tip => 5000)) ->> 'id' as sale1 \gset
 
--- Registro tardío: intenta autoaprobarse, debe quedar pendiente.
-insert into public.sales (id, business_id, barber_id, performed_at, review_status, entry_reason)
-values ('eeeeeeee-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111',
-        'bbbbbbbb-0000-0000-0000-000000000001', now() - interval '1 day', 'approved', 'No alcancé a registrarlo');
-insert into public.sale_items (sale_id, business_id, description, unit_price) values
-  ('eeeeeeee-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Corte', 20000);
+-- Registro tardío (ayer): debe quedar pendiente aunque lo registre el barbero.
+select (public.create_sale(
+  p_business => '11111111-1111-1111-1111-111111111111',
+  p_barber => 'bbbbbbbb-0000-0000-0000-000000000001',
+  p_items => '[{"service_id":"cccccccc-0000-0000-0000-000000000001"}]',
+  p_performed_at => now() - interval '1 day',
+  p_entry_reason => 'No alcancé a registrarlo')) ->> 'id' as sale2 \gset
 
-select pg_temp.check('subtotal, propina y total calculados',
-  (select subtotal = 40000 and tip = 5000 and total = 45000 from public.sales where id = 'eeeeeeee-0000-0000-0000-000000000001'));
+select pg_temp.check('subtotal, propina y total calculados con precios del catálogo',
+  (select subtotal = 40000 and tip = 5000 and total = 45000 from public.sales where id = :'sale1'));
+select pg_temp.check('ítems en el orden en que se registraron',
+  (select array_agg(description order by id) = array['Corte clásico', 'Barba'] from public.sale_items where sale_id = :'sale1'));
 select pg_temp.check('consecutivo de tirilla T-000001 / T-000002',
   (select array_agg(receipt_number order by receipt_number) = array['T-000001', 'T-000002'] from public.sales));
 select pg_temp.check('venta tardía queda "late" y pendiente de aprobación',
-  (select entry_type = 'late' and review_status = 'pending' from public.sales where id = 'eeeeeeee-0000-0000-0000-000000000002'));
+  (select entry_type = 'late' and review_status = 'pending' from public.sales where id = :'sale2'));
+select pg_temp.blocked('insertar ventas directamente (sin create_sale)',
+  $$insert into public.sales (business_id, barber_id, subtotal) values ('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001', 999999)$$);
+select pg_temp.blocked('agregar ítems con precio inventado',
+  format($$insert into public.sale_items (sale_id, business_id, description, unit_price) values (%L, '11111111-1111-1111-1111-111111111111', 'Extra', 999999)$$, :'sale1'));
 select pg_temp.blocked('barbero registra venta a nombre de otro barbero',
-  $$insert into public.sales (business_id, barber_id) values ('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000002')$$);
+  $$select public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000002', '[{"service_id":"cccccccc-0000-0000-0000-000000000001"}]')$$);
 select pg_temp.blocked('venta con fecha futura',
-  $$insert into public.sales (business_id, barber_id, performed_at) values ('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001', now() + interval '1 day')$$);
+  $$select public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001', '[{"service_id":"cccccccc-0000-0000-0000-000000000001"}]', p_performed_at => now() + interval '1 day')$$);
+select pg_temp.blocked('venta sin servicios',
+  $$select public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001', '[]')$$);
+select pg_temp.blocked('descuento mayor que el subtotal',
+  $$select public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001', '[{"service_id":"cccccccc-0000-0000-0000-000000000002"}]', p_discount => 20000)$$);
+select pg_temp.blocked('servicio inexistente o de otra barbería',
+  $$select public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000001', '[{"service_id":"00000000-0000-0000-0000-000000000099"}]')$$);
 select pg_temp.blocked('barbero anula su venta',
-  $$update public.sales set status = 'voided'$$);
+  $$update public.sales set status = 'voided', void_reason = 'x'$$);
 select pg_temp.blocked('barbero aprueba su registro tardío',
   $$update public.sales set review_status = 'approved'$$);
 
@@ -132,6 +146,13 @@ values ('ffffffff-0000-0000-0000-000000000001', '11111111-1111-1111-1111-1111111
 update public.appointments set starts_at = starts_at + interval '1 hour', ends_at = ends_at + interval '1 hour';
 select pg_temp.check('reprogramar cuenta en reschedule_count',
   (select reschedule_count = 1 from public.appointments));
+select pg_temp.blocked('cita que se cruza con otra del mismo barbero',
+  $$insert into public.appointments (business_id, barber_id, starts_at, ends_at)
+    select business_id, barber_id, starts_at + interval '10 min', ends_at + interval '10 min' from public.appointments$$);
+update public.appointments set status = 'cancelled';
+insert into public.appointments (business_id, barber_id, starts_at, ends_at)
+  select business_id, barber_id, starts_at, ends_at from public.appointments;
+select pg_temp.check('una cita cancelada libera el horario', (select count(*) = 2 from public.appointments));
 select pg_temp.blocked('barbero elimina cita (solo gerente)',
   $$delete from public.appointments$$);
 select pg_temp.blocked('barbero mueve su cita a otro barbero',
@@ -142,19 +163,28 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.check('gerente ve todas las ventas', (select count(*) from public.sales) = 2);
 select pg_temp.check('pendiente no suma en ingresos',
   (select sum(total) = 45000 from public.daily_revenue));
-update public.sales set review_status = 'approved', reviewed_by = auth.uid(), reviewed_at = now()
- where id = 'eeeeeeee-0000-0000-0000-000000000002';
-select pg_temp.check('aprobada sí suma en ingresos',
-  (select sum(total) = 65000 from public.daily_revenue));
+update public.sales set review_status = 'approved' where id = :'sale2';
+select pg_temp.check('aprobada sí suma en ingresos y guarda quién aprobó',
+  (select sum(total) = 70000 from public.daily_revenue)
+  and (select reviewed_by = auth.uid() and reviewed_at is not null from public.sales where id = :'sale2'));
+select pg_temp.blocked('anular sin motivo',
+  format($$update public.sales set status = 'voided' where id = %L$$, :'sale1'));
+select pg_temp.blocked('revisar una venta a tiempo',
+  format($$update public.sales set review_status = 'approved' where id = %L$$, :'sale1'));
+-- El gerente registra una venta de otro barbero (permitido) con descuento.
+select pg_temp.check('gerente registra venta para cualquier barbero',
+  (select (public.create_sale('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-000000000002',
+     '[{"service_id":"cccccccc-0000-0000-0000-000000000001","quantity":2}]', p_discount => 5000)) ->> 'total' = '45000'));
 select pg_temp.check('cliente con 1 visita reciente es ocasional (umbral 3)',
   (select segment = 'occasional' and total_visits = 1 from public.client_stats));
 
 -- --- Anónimo: tirilla pública -------------------------------------------------
 reset role;
-select receipt_token as tok from public.sales where id = 'eeeeeeee-0000-0000-0000-000000000001' \gset
+select receipt_token as tok from public.sales where id = :'sale1' \gset
 set role anon;
 select pg_temp.as_user(null);
-select pg_temp.check('anónimo no lee tablas', (select count(*) from public.sales) = 0);
+select pg_temp.blocked('anónimo lee ventas', $$select * from public.sales$$);
+select pg_temp.blocked('anónimo lee clientes', $$select * from public.clients$$);
 select pg_temp.check('anónimo lee la tirilla con su token',
   (select (r ->> 'total')::int = 45000 and r -> 'items' -> 0 ->> 'description' = 'Corte clásico'
      from public.get_receipt(:'tok') r));
